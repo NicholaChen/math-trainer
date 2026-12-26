@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Trainer</title>
+  <script>(function(){var t;try{t=localStorage.getItem('math-trainer-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <strong>Math Trainer</strong>
+    <nav>
+      <button data-view="setup">Practice</button>
+      <button data-view="progress">Progress</button>
+    </nav>
+    <button id="theme" aria-label="Switch between light and dark"><span></span></button>
+  </header>
+
+  <main>
+    <section id="setup">
+      <h1>Math Trainer</h1>
+      <p class="lede">Endless mental math. Type the answer and the next question appears. Anything slow or missed comes back, along with similar questions, until you're quick at it.</p>
+      <form id="settings">
+        <fieldset>
+          <label class="op"><input type="checkbox" name="add"> Addition</label>
+          <div class="range">
+            <input type="number" name="add-a-0" min="1" max="999" aria-label="Addition first number, lowest"> to
+            <input type="number" name="add-a-1" min="1" max="999" aria-label="Addition first number, highest"> <b>+</b>
+            <input type="number" name="add-b-0" min="1" max="999" aria-label="Addition second number, lowest"> to
+            <input type="number" name="add-b-1" min="1" max="999" aria-label="Addition second number, highest">
+          </div>
+          <label class="op"><input type="checkbox" name="sub"> Subtraction</label>
+          <p class="range note">Addition questions in reverse</p>
+          <label class="op"><input type="checkbox" name="mul"> Multiplication</label>
+          <div class="range">
+            <input type="number" name="mul-a-0" min="1" max="999" aria-label="Multiplication first number, lowest"> to
+            <input type="number" name="mul-a-1" min="1" max="999" aria-label="Multiplication first number, highest"> <b>×</b>
+            <input type="number" name="mul-b-0" min="1" max="999" aria-label="Multiplication second number, lowest"> to
+            <input type="number" name="mul-b-1" min="1" max="999" aria-label="Multiplication second number, highest">
+          </div>
+          <label class="op"><input type="checkbox" name="div"> Division</label>
+          <p class="range note">Multiplication questions in reverse</p>
+        </fieldset>
+        <p id="form-error" role="alert"></p>
+        <button class="btn" type="submit">Start practicing</button>
+      </form>
+    </section>
+
+    <section id="play" hidden>
+      <p class="scoreline"><span><b id="count">0</b> answered</span> <span><b id="pace">–</b> average</span> <span><b id="queue">0</b> to review</span></p>
+      <div class="stage">
+        <div id="active">
+          <label for="answer"><span id="text"></span> =</label>
+          <input id="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="8">
+        </div>
+        <p id="reason"></p>
+        <div id="paused" hidden>
+          <h2>Paused</h2>
+          <p class="note">The question on screen wasn't counted.</p>
+          <button class="btn" id="resume">Resume</button>
+        </div>
+      </div>
+      <div class="recent">
+      <div id="tape" role="img" aria-label="Time taken on your recent answers"></div>
+      <p class="note">Recent answers. Taller is slower, red comes back for review.</p>
+      </div>
+      <div class="btns">
+        <button class="btn quiet" id="reveal">Show answer <kbd>Enter</kbd></button>
+        <button class="btn quiet" id="pause">Pause <kbd>Esc</kbd></button>
+        <button class="btn quiet" id="finish">Finish</button>
+      </div>
+    </section>
+
+    <section id="progress" hidden>
+      <h1 class="sr">Progress</h1>
+      <div class="side">
+      <div class="tabs" id="tabs">
+        <button data-tab="speed">Speed</button>
+        <button data-tab="types">Types</button>
+        <button data-tab="maps">Heatmaps</button>
+        <button data-tab="habits">Habits</button>
+        <button data-tab="reviews">Reviews</button>
+        <button data-tab="data">Data</button>
+      </div>
+      <form id="filters">
+        <fieldset><legend>Period</legend><label><input type="radio" name="days" value="1"><span>Today</span></label><label><input type="radio" name="days" value="7"><span>7 days</span></label><label><input type="radio" name="days" value="30"><span>30 days</span></label><label><input type="radio" name="days" value="0" checked><span>All time</span></label></fieldset>
+        <fieldset><legend>Operation</legend><label><input type="radio" name="op" value="all" checked aria-label="All operations"><span>All</span></label><label><input type="radio" name="op" value="add" aria-label="Addition"><span>+</span></label><label><input type="radio" name="op" value="sub" aria-label="Subtraction"><span>−</span></label><label><input type="radio" name="op" value="mul" aria-label="Multiplication"><span>×</span></label><label><input type="radio" name="op" value="div" aria-label="Division"><span>÷</span></label></fieldset>
+      </form>
+      </div>
+      <div class="content">
+      <p class="note" id="empty" hidden>Answer a few questions and your results will show up here.</p>
+
+      <div class="panel" data-panel="speed">
+        <dl class="stats" id="stats"></dl>
+        <h2 id="trend-title">Speed over time</h2>
+        <p class="note">Time per answer, adjusted for question type, so harder questions don't make you look slower. Reviews are left out.</p>
+        <div class="plot" id="trend"></div>
+        <button class="link" data-table="trend">Show as table</button>
+      </div>
+
+      <div class="panel" data-panel="types">
+        <h2>Question types, slowest first</h2>
+        <div class="plot" id="types"></div>
+      </div>
+
+      <div class="panel" data-panel="maps">
+        <div class="pair">
+          <div id="times-box">
+            <h2>Times tables</h2>
+            <p class="note">Median seconds. Rows are the table, columns the size of the other number. Includes division.</p>
+            <div class="plot" id="times"></div>
+          </div>
+          <div id="digits-box">
+            <h2>Digit pairs</h2>
+            <p class="note">Median seconds, by the two ones digits you add. Includes subtraction.</p>
+            <div class="plot" id="digits"></div>
+          </div>
+        </div>
+        <button class="link swap">Show the other heatmap</button>
+      </div>
+
+      <div class="panel" data-panel="habits">
+        <dl class="stats" id="habit-stats"></dl>
+        <div class="pair">
+          <div>
+            <h2>How long answers take</h2>
+            <p class="note">Number of answers at each time.</p>
+            <div class="plot" id="spread"></div>
+            <button class="link" data-table="spread">Show as table</button>
+          </div>
+          <div>
+            <h2>Practice by day</h2>
+            <p class="note">Number of answers each day.</p>
+            <div class="plot" id="days"></div>
+            <button class="link" data-table="days">Show as table</button>
+          </div>
+        </div>
+        <button class="link swap">Show the other chart</button>
+      </div>
+
+      <div class="panel" data-panel="reviews">
+        <h2>Questions coming back</h2>
+        <p class="note">Two quick answers to similar questions, then one to the original, clear it. Small facts like 7 × 8 just repeat.</p>
+        <div class="plot" id="cards"></div>
+      </div>
+
+      <div class="panel" data-panel="data">
+        <h2>Your data</h2>
+        <p class="note" id="summary"></p>
+        <p class="note">Export saves your progress and number ranges to a file. Import it to restore a backup or move to another browser.</p>
+        <div class="btns">
+          <button class="btn quiet" id="export">Export data</button>
+          <button class="btn quiet" id="import">Import data</button>
+          <button class="btn quiet" id="reset">Erase all progress</button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" aria-label="Exported file to import" hidden>
+        <p class="note" id="data-message" role="status"></p>
+      </div>
+      </div>
+    </section>
+  </main>
+  <footer>Made by <a href="https://nichola.me" target="_blank" rel="noopener">Nichola Chen</a></footer>
+  <div id="tip" role="status" hidden></div>
+
+  <script src="engine.js"></script>
+  <script src="stats.js"></script>
+  <script src="progress.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
